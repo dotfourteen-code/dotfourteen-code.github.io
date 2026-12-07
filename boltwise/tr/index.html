@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boltwise: beat my score</title>
+<meta property="og:title" content="Boltwise: one screw, and it all comes down">
+<meta property="og:description" content="Unscrew it. Save it. Can you beat my score?">
+<meta property="og:image" content="https://dotfourteen-code.github.io/boltwise/tr/card.png">
+<meta name="twitter:card" content="summary_large_image">
+<!-- ЗАГОТОВКА (owner-todo раздел 9): подставить ссылки магазинов в STORE_IOS / STORE_ANDROID, положить card.png (1080x1080).
+     Страница ничего не отправляет на сервер: код из ?c= только показывается на экране. -->
+<style>
+body{margin:0;font-family:-apple-system,Helvetica,Arial,sans-serif;background:linear-gradient(#FFF1DA,#F5C98E);color:#2B2438;min-height:100vh;display:flex;align-items:center;justify-content:center}
+.card{max-width:420px;padding:32px 24px;text-align:center}
+h1{font-size:2.2em;margin:0 0 8px}
+p{font-size:1.15em;line-height:1.45;margin:8px 0}
+.code{display:inline-block;margin:12px 0;padding:10px 18px;border-radius:14px;background:#fff;font-size:1.4em;font-weight:700;letter-spacing:.05em}
+.btn{display:block;margin:12px auto;width:260px;padding:16px 0;border-radius:16px;background:#FFB22E;color:#2B2438;font-weight:700;font-size:1.1em;text-decoration:none}
+.btn.alt{background:#fff}
+.hidden{display:none}
+small{color:#5A5069}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>Boltwise</h1>
+  <p id="lead">One screw, and it all comes down. Can you save it?</p>
+  <div id="codebox" class="hidden"><p>Your friend's challenge code:</p><div class="code" id="code"></div>
+    <p><small>Open “Today” in the game and tap “Friend code”.</small></p></div>
+  <a class="btn" id="ios" href="#">Download on the App Store</a>
+  <a class="btn alt" id="android" href="#">Get it on Google Play</a>
+  <p><small><a href="../">About the game</a> · <a href="../privacy/">Privacy</a></small></p>
+</div>
+<script>
+var STORE_IOS = "";      // https://apps.apple.com/app/id<APPSTORE_ID>
+var STORE_ANDROID = "";  // https://play.google.com/store/apps/details?id=com.dotfourteen.boltwise
+var c = (new URLSearchParams(location.search).get("c") || "").replace(/[^0-9A-Za-z-]/g, "").slice(0, 16);
+if (c) {
+  document.getElementById("code").textContent = c;
+  if (/^T\d+-/.test(c)) document.getElementById("codebox").classList.remove("hidden");
+  else document.getElementById("lead").textContent = "Your friend saved level " + c.replace(/^L/, "") + ". Can you beat their score?";
+}
+function link(id, url) { var a = document.getElementById(id); if (url) a.href = url; else a.classList.add("hidden"); }
+link("ios", STORE_IOS); link("android", STORE_ANDROID);
+</script>
+</body>
+</html>
