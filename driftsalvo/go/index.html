@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drift Salvo: beat my salvo</title>
+<meta property="og:title" content="Drift Salvo: can you beat my salvo?">
+<meta property="og:description" content="Slide, lock on, blast the robot horde.">
+<!-- После выхода в магазин вписать STORE_IOS / STORE_ANDROID. Страница ничего не отправляет на сервер. -->
+<style>
+body{margin:0;font-family:-apple-system,Helvetica,Arial,sans-serif;background:#FFE9C7;color:#2B2552;min-height:100vh;display:flex;align-items:center;justify-content:center}
+.card{max-width:420px;padding:32px 20px;text-align:center}
+h1{font-size:2.2em;margin:0 0 8px}
+p{font-size:1.1em;line-height:1.45;margin:8px 0}
+.code{display:block;margin:12px 0;padding:12px;border-radius:14px;background:#fff;font-size:1.15em;font-weight:700;word-break:break-all;user-select:all}
+.btn{display:block;box-sizing:border-box;margin:12px auto;width:260px;height:56px;line-height:56px;border:0;border-radius:16px;background:#2F6BFF;color:#fff;font:700 1.05em -apple-system,Helvetica,Arial,sans-serif;text-decoration:none;padding:0}
+.big{font-size:2.6em;font-weight:800;margin:10px 0 0;white-space:nowrap}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>Drift Salvo</h1>
+  <p id="lead">Slide, lock on, blast the robot horde.</p>
+  <div id="friend" class="hidden"><p class="big" id="big"></p><p><small id="bigcap">salvo · score</small></p></div>
+  <div id="codebox" class="hidden"><span class="code" id="code"></span>
+    <button class="btn" id="copy">Copy code</button>
+    <p id="how">In the game tap “I have a code” on the home screen (it appears after your first runs) and paste it.</p></div>
+  <a class="btn hidden" id="open">Open in the game</a>
+  <a class="btn hidden" id="ios">Download on the App Store</a>
+  <a class="btn hidden" id="android">Get it on Google Play</a>
+  <p id="soon">Coming soon to the App Store.</p>
+  <p><small><a href="../privacy/">Privacy</a> · <a href="../support/">Support</a></small></p>
+</div>
+<script>
+var STORE_IOS = "";      // https://apps.apple.com/app/id<APPSTORE_ID>
+var STORE_ANDROID = "";  // https://play.google.com/store/apps/details?id=com.dotfourteen.driftsalvo
+var ru = (navigator.language || "").indexOf("ru") === 0;
+function $(id) { return document.getElementById(id); }
+if (ru) {
+  document.documentElement.lang = "ru";
+  $("lead").textContent = "Занос, захват целей, залп по орде роботов.";
+  $("copy").textContent = "Скопировать код";
+  $("how").textContent = "В игре на главном экране нажмите «Код друга» (появляется после первых забегов) и вставьте его.";
+  $("soon").textContent = "Скоро в App Store.";
+  $("bigcap").textContent = "залп · счёт";
+}
+// Разбор кода вызова, как в игре (scripts/core/challenge.gd): 14 знаков данных по 5 бит и 2 знака проверки.
+// Возвращает {seed, car, ver, score, salvo} или null, если код битый.
+function decodeCode(code) {
+  var ALPHA = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+  var body = code.replace(/^DS/, "").replace(/-/g, "");
+  if (body.length !== 16) return null;
+  var syms = body.split("").map(function (c) { return ALPHA.indexOf(c); });
+  if (syms.indexOf(-1) >= 0) return null;
+  var a = 0, b = 0, bits = "";
+  for (var k = 0; k < 14; k++) {
+    a += syms[k];
+    b += (k + 1) * syms[k];
+    bits += (32 + syms[k]).toString(2).slice(1);
+  }
+  if (a % 32 !== syms[14] || b % 31 !== syms[15]) return null;
+  var out = {}, at = 0;
+  [["seed", 24], ["car", 4], ["ver", 4], ["score", 18], ["salvo", 8]].forEach(function (f) {
+    out[f[0]] = parseInt(bits.substr(at, f[1]), 2);
+    at += f[1];
+  });
+  return out;
+}
+// ссылка вида #DS-XXXX-XXXX-XXXX-XXXX[.путь] или #d-ГГГГ-ММ-ДД (share_text.gd)
+var tail = location.hash.slice(1);
+var code = tail.split(".")[0].toUpperCase();
+if (/^DS(-[2-9A-HJ-NP-Z]{4}){4}$/.test(code)) {
+  $("code").textContent = code;
+  var friend = decodeCode(code);
+  if (friend) {
+    $("big").textContent = "x" + friend.salvo + " · " + String(friend.score).replace(/\B(?=(\d{3})+$)/g, "\u00a0");
+    $("friend").classList.remove("hidden");
+  }
+  $("codebox").classList.remove("hidden");
+  $("lead").textContent = ru ? "Друг бросил вам вызов. Побьёте его залп?" : "A friend challenged you. Can you beat their salvo?";
+  $("copy").onclick = function () { navigator.clipboard.writeText(code).then(function () { $("copy").textContent = ru ? "Скопировано" : "Copied"; }); };
+} else if (/^d-\d{4}-\d{2}-\d{2}$/.test(tail)) {
+  $("lead").textContent = ru ? "Смена дня в Drift Salvo: побьёте результат друга?" : "Drift Salvo daily shift: can you beat your friend?";
+}
+// игра уже стоит, а Universal Link не сработал (переход внутри браузера): кнопка открывает её по схеме (device-r1 D2)
+if (tail && /iPhone|iPad|iPod/.test(navigator.userAgent)) {
+  $("open").href = "driftsalvo://go/#" + tail;
+  if (ru) $("open").textContent = "Открыть в игре";
+  $("open").classList.remove("hidden");
+}
+function link(id, url) { if (url) { $(id).href = url; $(id).classList.remove("hidden"); $("soon").classList.add("hidden"); } }
+link("ios", STORE_IOS); link("android", STORE_ANDROID);
+</script>
+</body>
+</html>
